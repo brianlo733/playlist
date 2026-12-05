@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-start;
+      max-width: 100%;
+    }
+
+    .ball {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(18, 18, 22, 0.92);
+      color: #f4f4f5;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      transition: 0.2s;
+    }
+
+    .ball:hover,
+    .ball.on {
+      border-color: #4ade80;
+      color: #4ade80;
+    }
+
+    .ball.on {
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.45);
+    }
+
+    .bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(18, 18, 22, 0.94);
+      color: #f4f4f5;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      user-select: none;
+      max-width: 100%;
+    }
+
+    .btn {
+      background: none;
+      border: none;
+      color: #a1a1aa;
+      cursor: pointer;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+      flex-shrink: 0;
+    }
+
+    .btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .pbtn {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .pbtn:hover {
+      background: #22c55e;
+      color: #000;
+    }
+
+    .xbtn {
+      color: #71717a;
+    }
+
+    .xbtn:hover {
+      color: #f87171;
+      background: rgba(248, 113, 113, 0.15);
+    }
+
+    .trig {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .trig:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .tit {
+      max-width: 84px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 500;
+    }
+
+    .chev {
+      transition: 0.25s;
+      color: #a1a1aa;
+      flex-shrink: 0;
+    }
+
+    .chev.rot {
+      transform: rotate(180deg);
+    }
+
+    .pbox,
+    .vbox {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding-left: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+    }
+
+    .time {
+      font-size: 11px;
+      color: #a1a1aa;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .pslid {
+      width: 68px;
+    }
+
+    .pslid::-webkit-slider-thumb {
+      background: #fff;
+    }
+
+    .pslid::-webkit-slider-thumb:hover {
+      background: #4ade80;
+    }
+
+    .vslid {
+      width: 44px;
+    }
+
+    .vslid::-webkit-slider-thumb {
+      background: #4ade80;
+    }
+
+    .menu {
+      display: none;
+      position: absolute;
+      top: 46px;
+      left: 0;
+      background: rgba(18, 18, 22, 0.96);
+      color: #e4e4e7;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 6px;
+      width: min(460px, calc(100vw - 8px));
+      max-height: 160px;
+      overflow-y: auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      z-index: 10;
+    }
+
+    .menu.show {
+      display: block;
+    }
+
+    .item {
+      padding: 7px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .item.act {
+      color: #4ade80;
+      background: rgba(74, 222, 128, 0.1);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="ball" id="ball" onclick="openP()" title="開啟播放器">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+      </svg>
+    </div>
+
+    <div class="bar" id="bar">
+      <button class="btn" onclick="prev()" title="上一首">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+        </svg>
+      </button>
+
+      <button class="btn pbtn" onclick="tog()" title="播放 / 暫停">
+        <svg id="iPlay" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        <svg id="iPause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+          <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+        </svg>
+      </button>
+
+      <button class="btn" onclick="next()" title="下一首">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+        </svg>
+      </button>
+
+      <div class="trig" onclick="togM()" title="選擇曲目">
+        <span class="tit" id="tit">準備播放</span>
+        <svg class="chev" id="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </div>
+
+      <div class="pbox">
+        <span class="time" id="ct">00:00</span>
+        <input type="range" class="pslid" id="prog" min="0" max="100" step="0.1" value="0" oninput="sIn(this.value)" onchange="sGo(this.value)" />
+        <span class="time" id="dt">00:00</span>
+      </div>
+
+      <div class="vbox">
+        <button class="btn" onclick="mute()" title="靜音 / 取消靜音">
+          <svg id="vOn" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
+          </svg>
+          <svg id="vOff" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display:none;color:#f87171">
+            <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" />
+          </svg>
+        </button>
+        <input type="range" class="vslid" id="vol" min="0" max="1" step="0.02" value="0.7" oninput="setV(this.value)" />
+      </div>
+
+      <button class="btn xbtn" onclick="closeP()" title="收合">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="menu" id="menu"></div>
+  </div>
+
+  <audio id="bgm" preload="metadata"></audio>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxeFKr-3cJnEcbgzb4KoBgPIb_dVnrRkLlrzXWw1rlZSOePg9GVLo5dP0b-R2OhouQo/exec";
+
+    // 備用歌單：讀取失敗或未填網址時仍可正常顯示與播放
+    let list = [
+      { t: "【汐Seki】暮色迴響  吉星出租【中文字幕】", s: "1.m4a" },
+      { t: "【玥Itsuki ft.KSP】小半  陳粒【中文字幕】", s: "2.m4a" },
+      { t: "【煌Kirali歌回剪輯】看著我的眼睛說｜張遠｜中文字幕", s: "3.m4a" },
+      { t: "【煦Hiyori】少一點天份  孫盛希【中文字幕】", s: "4.m4a" },
+      { t: "【煦Hiyori】失戀無罪  A-Lin【中文字幕】", s: "5.m4a" },
+      { t: "【煦Hiyori】聽見下雨的聲音  魏如昀【中文字幕】", s: "6.m4a" },
+
+    ];
+
+    const rawIdx = parseInt(new URLSearchParams(location.search).get("song"), 10);
+    let idx = Number.isInteger(rawIdx) && rawIdx >= 0 ? rawIdx : 0;
+
+    const a = document.getElementById("bgm");
+    const ball = document.getElementById("ball");
+    const bar = document.getElementById("bar");
+    const iPlay = document.getElementById("iPlay");
+    const iPause = document.getElementById("iPause");
+    const tit = document.getElementById("tit");
+    const menu = document.getElementById("menu");
+    const chev = document.getElementById("chev");
+    const prog = document.getElementById("prog");
+    const ct = document.getElementById("ct");
+    const dt = document.getElementById("dt");
+    const vol = document.getElementById("vol");
+    const vOn = document.getElementById("vOn");
+    const vOff = document.getElementById("vOff");
+
+    let lastV = 0.7;
+    let drag = false;
+    a.volume = lastV;
+
+    function fmt(s) {
+      if (!isFinite(s) || s < 0) return "00:00";
+      const m = String(Math.floor(s / 60)).padStart(2, "0");
+      const sec = String(Math.floor(s % 60)).padStart(2, "0");
+      return `${m}:${sec}`;
+    }
+
+    a.onloadedmetadata = () => {
+      dt.textContent = fmt(a.duration);
+      prog.value = 0;
+    };
+
+    a.ontimeupdate = () => {
+      if (!drag && a.duration) {
+        prog.value = (a.currentTime / a.duration) * 100;
+        ct.textContent = fmt(a.currentTime);
+      }
+    };
+
+    function sIn(v) {
+      drag = true;
+      if (a.duration) ct.textContent = fmt((v / 100) * a.duration);
+    }
+
+    function sGo(v) {
+      if (a.duration) a.currentTime = (v / 100) * a.duration;
+      drag = false;
+    }
+
+    function uVol(v) {
+      const m = Number(v) === 0 || a.muted;
+      vOn.style.display = m ? "none" : "block";
+      vOff.style.display = m ? "block" : "none";
+    }
+
+    function setV(v) {
+      const num = Number(v);
+      a.muted = false;
+      a.volume = num;
+      if (num > 0) lastV = num;
+      uVol(num);
+    }
+
+    function mute() {
+      if (a.muted || a.volume === 0) {
+        a.muted = false;
+        a.volume = lastV || 0.5;
+        vol.value = a.volume;
+      } else {
+        a.muted = true;
+        vol.value = 0;
+      }
+      uVol(vol.value);
+    }
+
+    function uUI(p) {
+      iPlay.style.display = p ? "none" : "block";
+      iPause.style.display = p ? "block" : "none";
+      ball.classList.toggle("on", p);
+    }
+
+    a.onplay = () => uUI(true);
+    a.onpause = () => uUI(false);
+    a.onended = () => next();
+    a.onerror = () => {
+      tit.textContent = "⚠️ 搵唔到音檔";
+      uUI(false);
+    };
+
+    function sz(w, h) {
+      parent.postMessage({ type: "PLAYER_RESIZE", width: w, height: h }, "*");
+    }
+
+    function openP() {
+      ball.style.display = "none";
+      bar.style.display = "inline-flex";
+      sz(476, 48);
+    }
+
+    function closeP() {
+      menu.classList.remove("show");
+      chev.classList.remove("rot");
+      bar.style.display = "none";
+      ball.style.display = "flex";
+      sz(44, 44);
+    }
+
+    function render() {
+      menu.innerHTML = "";
+      list.forEach((x, i) => {
+        const d = document.createElement("div");
+        d.className = "item" + (i === idx ? " act" : "");
+        d.textContent = (i === idx ? "♪ " : "") + x.t;
+        d.onclick = () => {
+          idx = i;
+          load(i);
+          play();
+          menu.classList.remove("show");
+          chev.classList.remove("rot");
+          sz(476, 48);
+        };
+        menu.appendChild(d);
+      });
+    }
+
+    function togM() {
+      const s = menu.classList.toggle("show");
+      chev.classList.toggle("rot", s);
+      sz(476, s ? 215 : 48);
+    }
+
+    function load(i) {
+      if (!list.length) return;
+      if (i < 0 || i >= list.length) i = 0;
+      idx = i;
+      a.src = list[idx].s;
+      tit.textContent = list[idx].t;
+      prog.value = 0;
+      ct.textContent = "00:00";
+      dt.textContent = "00:00";
+      uUI(false);
+      render();
+    }
+
+    function play() {
+      a.play().catch(() => uUI(false));
+    }
+
+    function tog() {
+      if (a.paused) play();
+      else a.pause();
+    }
+
+    function prev() {
+      idx = (idx - 1 + list.length) % list.length;
+      load(idx);
+      play();
+    }
+
+    function next() {
+      idx = (idx + 1) % list.length;
+      load(idx);
+      play();
+    }
+
+    async function loadPlaylistFromExec() {
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes("你的_DEPLOYMENT_ID")) {
+        load(idx);
+        return;
+      }
+
+      try {
+        // Apps Script /exec 會 302 跳轉至googleusercontentusercontent 輸出 JSON，fetch 預設會自動跟隨跳轉
+        const res = await fetch(APPS_SCRIPT_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const tracks = Array.isArray(data) ? data : data.tracks;
+
+        if (Array.isArray(tracks) && tracks.length > 0) {
+          list = tracks
+            .map((item) => ({
+              t: item.t ? String(item.t).trim() : "",
+              s: item.s ? String(item.s).trim() : ""
+            }))
+            .filter((item) => item.t && item.s);
+
+          if (list.length > 0) {
+            if (idx >= list.length) idx = 0;
+            load(idx);
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn("讀取 Apps Script 歌單失敗，沿用現有歌單：", err);
+      }
+
+      load(idx);
+    }
+
+    load(idx);
+    loadPlaylistFromExec();
+  </script>
+</body>
+</html>
