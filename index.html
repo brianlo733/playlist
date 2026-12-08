@@ -51,17 +51,18 @@
     .bar {
       display: none;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       background: rgba(18, 18, 22, 0.94);
       color: #f4f4f5;
-      padding: 6px 10px;
+      padding: 6px 8px;
       border-radius: 999px;
       font-size: 13px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(10px);
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
       user-select: none;
-      max-width: 100%;
+      width: fit-content;
+      max-width: calc(100vw - 8px);
     }
 
     .btn {
@@ -128,7 +129,7 @@
     }
 
     .tit {
-      max-width: 84px;
+      max-width: 72px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -149,8 +150,8 @@
     .vbox {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding-left: 6px;
+      gap: 4px;
+      padding-left: 5px;
       border-left: 1px solid rgba(255, 255, 255, 0.12);
       flex-shrink: 0;
     }
@@ -180,7 +181,7 @@
     }
 
     .pslid {
-      width: 68px;
+      width: 52px;
     }
 
     .pslid::-webkit-slider-thumb {
@@ -192,11 +193,46 @@
     }
 
     .vslid {
-      width: 44px;
+      width: 34px;
     }
 
     .vslid::-webkit-slider-thumb {
       background: #4ade80;
+    }
+
+    @media (max-width: 480px) {
+      .bar {
+        gap: 3px;
+        padding: 5px 7px;
+      }
+
+      .btn {
+        width: 24px;
+        height: 24px;
+      }
+
+      .tit {
+        max-width: 52px;
+        font-size: 12px;
+      }
+
+      .pbox,
+      .vbox {
+        gap: 3px;
+        padding-left: 4px;
+      }
+
+      .pslid {
+        width: 34px;
+      }
+
+      .vslid {
+        width: 22px;
+      }
+
+      .time {
+        font-size: 10px;
+      }
     }
 
     .menu {
@@ -339,7 +375,7 @@
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxeFKr-3cJnEcbgzb4KoBgPIb_dVnrRkLlrzXWw1rlZSOePg9GVLo5dP0b-R2OhouQo/exec";
-    const BAR_W = 544;
+    const BAR_W = 520;
 
     let origList = [
       { t: "【汐Seki】暮色迴響  吉星出租【中文字幕】", s: "1.m4a" },
@@ -353,7 +389,7 @@
     let list = [...origList];
     let isShuf = false;
     let isPreloading = false;
-    const preloadedAudios = []; // 保留參考避免被垃圾回收
+    const preloadedAudios = [];
 
     const rawIdx = parseInt(new URLSearchParams(location.search).get("song"), 10);
     let idx = Number.isInteger(rawIdx) && rawIdx >= 0 ? rawIdx : 0;
@@ -457,7 +493,8 @@
     function openP() {
       ball.style.display = "none";
       bar.style.display = "inline-flex";
-      sz(BAR_W, 48);
+      const w = Math.min(BAR_W, window.innerWidth || BAR_W);
+      sz(w, 48);
     }
 
     function closeP() {
@@ -494,7 +531,6 @@
       render();
     }
 
-    // 逐首預載音檔到瀏覽器快取（唔會下載去本機）
     function preloadSingle(src) {
       return new Promise((resolve) => {
         const probe = new Audio();
@@ -557,7 +593,7 @@
           play();
           menu.classList.remove("show");
           chev.classList.remove("rot");
-          sz(BAR_W, 48);
+          sz(Math.min(BAR_W, window.innerWidth || BAR_W), 48);
         };
         menu.appendChild(d);
       });
@@ -566,7 +602,7 @@
     function togM() {
       const s = menu.classList.toggle("show");
       chev.classList.toggle("rot", s);
-      sz(BAR_W, s ? 215 : 48);
+      sz(Math.min(BAR_W, window.innerWidth || BAR_W), s ? 215 : 48);
     }
 
     function load(i) {
