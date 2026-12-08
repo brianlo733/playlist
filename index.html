@@ -84,6 +84,16 @@
       background: rgba(255, 255, 255, 0.12);
     }
 
+    .btn.act {
+      color: #4ade80;
+      background: rgba(74, 222, 128, 0.14);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
     .pbtn {
       color: #fff;
       background: rgba(255, 255, 255, 0.14);
@@ -199,7 +209,7 @@
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 14px;
       padding: 6px;
-      width: min(460px, calc(100vw - 8px));
+      width: min(528px, calc(100vw - 8px));
       max-height: 160px;
       overflow-y: auto;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -264,6 +274,23 @@
         </svg>
       </button>
 
+      <!-- 隨機 / 順序切換按鈕 -->
+      <button class="btn" id="shufBtn" onclick="togShuf()" title="目前：順序播放（點擊切換隨機）">
+        <svg id="iSeq" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="17 1 21 5 17 9" />
+          <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+          <polyline points="7 23 3 19 7 15" />
+          <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+        </svg>
+        <svg id="iShuf" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <polyline points="16 3 21 3 21 8" />
+          <line x1="4" y1="20" x2="21" y2="3" />
+          <polyline points="21 16 21 21 16 21" />
+          <line x1="15" y1="15" x2="21" y2="21" />
+          <line x1="4" y1="4" x2="9" y2="9" />
+        </svg>
+      </button>
+
       <div class="trig" onclick="togM()" title="選擇曲目">
         <span class="tit" id="tit">準備播放</span>
         <svg class="chev" id="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -289,6 +316,14 @@
         <input type="range" class="vslid" id="vol" min="0" max="1" step="0.02" value="0.7" oninput="setV(this.value)" />
       </div>
 
+      <!-- 預載全部歌曲到瀏覽器快取（唔下載去本機） -->
+      <button class="btn" id="preBtn" onclick="preloadAll()" title="預先載入全部歌單音檔（不下載）">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+          <polyline points="21 3 21 9 15 9" />
+        </svg>
+      </button>
+
       <button class="btn xbtn" onclick="closeP()" title="收合">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
           <line x1="18" y1="6" x2="6" y2="18" />
@@ -304,17 +339,21 @@
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxeFKr-3cJnEcbgzb4KoBgPIb_dVnrRkLlrzXWw1rlZSOePg9GVLo5dP0b-R2OhouQo/exec";
+    const BAR_W = 544;
 
-    // 備用歌單：讀取失敗或未填網址時仍可正常顯示與播放
-    let list = [
+    let origList = [
       { t: "【汐Seki】暮色迴響  吉星出租【中文字幕】", s: "1.m4a" },
       { t: "【玥Itsuki ft.KSP】小半  陳粒【中文字幕】", s: "2.m4a" },
       { t: "【煌Kirali歌回剪輯】看著我的眼睛說｜張遠｜中文字幕", s: "3.m4a" },
       { t: "【煦Hiyori】少一點天份  孫盛希【中文字幕】", s: "4.m4a" },
       { t: "【煦Hiyori】失戀無罪  A-Lin【中文字幕】", s: "5.m4a" },
-      { t: "【煦Hiyori】聽見下雨的聲音  魏如昀【中文字幕】", s: "6.m4a" },
-
+      { t: "【煦Hiyori】聽見下雨的聲音  魏如昀【中文字幕】", s: "6.m4a" }
     ];
+
+    let list = [...origList];
+    let isShuf = false;
+    let isPreloading = false;
+    const preloadedAudios = []; // 保留參考避免被垃圾回收
 
     const rawIdx = parseInt(new URLSearchParams(location.search).get("song"), 10);
     let idx = Number.isInteger(rawIdx) && rawIdx >= 0 ? rawIdx : 0;
@@ -333,6 +372,10 @@
     const vol = document.getElementById("vol");
     const vOn = document.getElementById("vOn");
     const vOff = document.getElementById("vOff");
+    const shufBtn = document.getElementById("shufBtn");
+    const iSeq = document.getElementById("iSeq");
+    const iShuf = document.getElementById("iShuf");
+    const preBtn = document.getElementById("preBtn");
 
     let lastV = 0.7;
     let drag = false;
@@ -403,7 +446,7 @@
     a.onpause = () => uUI(false);
     a.onended = () => next();
     a.onerror = () => {
-      tit.textContent = "⚠️ 搵唔到音檔";
+      if (!isPreloading) tit.textContent = "⚠️ 搵唔到音檔";
       uUI(false);
     };
 
@@ -414,7 +457,7 @@
     function openP() {
       ball.style.display = "none";
       bar.style.display = "inline-flex";
-      sz(476, 48);
+      sz(BAR_W, 48);
     }
 
     function closeP() {
@@ -423,6 +466,83 @@
       bar.style.display = "none";
       ball.style.display = "flex";
       sz(44, 44);
+    }
+
+    function togShuf() {
+      if (!origList.length) return;
+      const curTrack = list[idx];
+      isShuf = !isShuf;
+
+      if (isShuf) {
+        const others = origList.filter((item) => item !== curTrack);
+        for (let i = others.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [others[i], others[j]] = [others[j], others[i]];
+        }
+        list = curTrack ? [curTrack, ...others] : others;
+        idx = 0;
+      } else {
+        list = [...origList];
+        const found = list.indexOf(curTrack);
+        idx = found >= 0 ? found : 0;
+      }
+
+      shufBtn.classList.toggle("act", isShuf);
+      iSeq.style.display = isShuf ? "none" : "block";
+      iShuf.style.display = isShuf ? "block" : "none";
+      shufBtn.title = isShuf ? "目前：隨機播放（點擊切換順序）" : "目前：順序播放（點擊切換隨機）";
+      render();
+    }
+
+    // 逐首預載音檔到瀏覽器快取（唔會下載去本機）
+    function preloadSingle(src) {
+      return new Promise((resolve) => {
+        const probe = new Audio();
+        probe.preload = "auto";
+        preloadedAudios.push(probe);
+
+        let done = false;
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          probe.oncanplaythrough = null;
+          probe.onloadedmetadata = null;
+          probe.onerror = null;
+          resolve(ok);
+        };
+
+        const timer = setTimeout(() => finish(true), 8000);
+        probe.oncanplaythrough = () => finish(true);
+        probe.onloadedmetadata = () => {
+          if (probe.readyState >= 2) finish(true);
+        };
+        probe.onerror = () => finish(false);
+        probe.src = src;
+        probe.load();
+      });
+    }
+
+    async function preloadAll() {
+      if (isPreloading || !origList.length) return;
+      isPreloading = true;
+      preBtn.disabled = true;
+      preBtn.classList.add("act");
+
+      let failed = 0;
+      for (let i = 0; i < origList.length; i++) {
+        tit.textContent = `預載 ${i + 1}/${origList.length}...`;
+        const ok = await preloadSingle(origList[i].s);
+        if (!ok) failed++;
+      }
+
+      tit.textContent = failed > 0 ? `⚠️ ${failed} 首載入失敗` : "✅ 已預載全部";
+      setTimeout(() => {
+        isPreloading = false;
+        preBtn.disabled = false;
+        preBtn.classList.remove("act");
+        if (list[idx]) tit.textContent = list[idx].t;
+      }, 1800);
     }
 
     function render() {
@@ -437,7 +557,7 @@
           play();
           menu.classList.remove("show");
           chev.classList.remove("rot");
-          sz(476, 48);
+          sz(BAR_W, 48);
         };
         menu.appendChild(d);
       });
@@ -446,7 +566,7 @@
     function togM() {
       const s = menu.classList.toggle("show");
       chev.classList.toggle("rot", s);
-      sz(476, s ? 215 : 48);
+      sz(BAR_W, s ? 215 : 48);
     }
 
     function load(i) {
@@ -454,7 +574,7 @@
       if (i < 0 || i >= list.length) i = 0;
       idx = i;
       a.src = list[idx].s;
-      tit.textContent = list[idx].t;
+      if (!isPreloading) tit.textContent = list[idx].t;
       prog.value = 0;
       ct.textContent = "00:00";
       dt.textContent = "00:00";
@@ -490,21 +610,27 @@
       }
 
       try {
-        // Apps Script /exec 會 302 跳轉至googleusercontentusercontent 輸出 JSON，fetch 預設會自動跟隨跳轉
         const res = await fetch(APPS_SCRIPT_URL, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const tracks = Array.isArray(data) ? data : data.tracks;
 
         if (Array.isArray(tracks) && tracks.length > 0) {
-          list = tracks
+          const parsed = tracks
             .map((item) => ({
               t: item.t ? String(item.t).trim() : "",
               s: item.s ? String(item.s).trim() : ""
             }))
             .filter((item) => item.t && item.s);
 
-          if (list.length > 0) {
+          if (parsed.length > 0) {
+            origList = parsed;
+            list = [...origList];
+            if (isShuf) {
+              isShuf = false;
+              togShuf();
+              return;
+            }
             if (idx >= list.length) idx = 0;
             load(idx);
             return;
