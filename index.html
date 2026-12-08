@@ -466,15 +466,64 @@
       return `${m}:${sec}`;
     }
 
+    function syncPositionState() {
+      if (!("mediaSession" in navigator) || typeof navigator.mediaSession.setPositionState !== "function") return;
+      if (isFinite(a.duration) && a.duration > 0) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: a.duration,
+            playbackRate: a.playbackRate || 1,
+            position: Math.min(Math.max(0, a.currentTime), a.duration)
+          });
+        } catch (_) {}
+      }
+    }
+
+    function updateMediaSession() {
+      if (!("mediaSession" in navigator) || !list[idx]) return;
+
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: list[idx].t,
+        artist: isShuf ? "隨機播放" : "順序播放",
+        album: "Playlist"
+      });
+
+      navigator.mediaSession.playbackState = a.paused ? "paused" : "playing";
+      syncPositionState();
+
+      try {
+        navigator.mediaSession.setActionHandler("play", () => {
+          play();
+        });
+        navigator.mediaSession.setActionHandler("pause", () => {
+          a.pause();
+        });
+        navigator.mediaSession.setActionHandler("previoustrack", () => {
+          prev();
+        });
+        navigator.mediaSession.setActionHandler("nexttrack", () => {
+          next();
+        });
+        navigator.mediaSession.setActionHandler("seekto", (details) => {
+          if (typeof details.seekTime === "number" && isFinite(a.duration)) {
+            a.currentTime = Math.max(0, Math.min(details.seekTime, a.duration));
+            syncPositionState();
+          }
+        });
+      } catch (_) {}
+    }
+
     a.onloadedmetadata = () => {
       dt.textContent = fmt(a.duration);
       prog.value = 0;
+      syncPositionState();
     };
 
     a.ontimeupdate = () => {
       if (!drag && a.duration) {
         prog.value = (a.currentTime / a.duration) * 100;
         ct.textContent = fmt(a.currentTime);
+        syncPositionState();
       }
     };
 
@@ -484,7 +533,10 @@
     }
 
     function sGo(v) {
-      if (a.duration) a.currentTime = (v / 100) * a.duration;
+      if (a.duration) {
+        a.currentTime = (v / 100) * a.duration;
+        syncPositionState();
+      }
       drag = false;
     }
 
@@ -518,10 +570,19 @@
       iPlay.style.display = p ? "none" : "block";
       iPause.style.display = p ? "block" : "none";
       ball.classList.toggle("on", p);
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.playbackState = p ? "playing" : "paused";
+      }
     }
 
-    a.onplay = () => uUI(true);
-    a.onpause = () => uUI(false);
+    a.onplay = () => {
+      uUI(true);
+      syncPositionState();
+    };
+    a.onpause = () => {
+      uUI(false);
+      syncPositionState();
+    };
     a.onended = () => next();
     a.onerror = () => {
       if (!isPreloading) tit.textContent = "⚠️ 搵唔到音檔";
@@ -578,6 +639,7 @@
       iSeq.style.display = isShuf ? "none" : "block";
       iShuf.style.display = isShuf ? "block" : "none";
       shufBtn.title = isShuf ? "目前：隨機播放（點擊切換順序）" : "目前：順序播放（點擊切換隨機）";
+      updateMediaSession();
       render();
     }
 
@@ -665,6 +727,7 @@
       ct.textContent = "00:00";
       dt.textContent = "00:00";
       uUI(false);
+      updateMediaSession();
       render();
     }
 
